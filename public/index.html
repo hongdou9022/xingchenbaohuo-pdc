@@ -133,8 +133,13 @@ label.lbl{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6p
     <label class="lbl">保活间隔（秒，最小 60）</label>
     <input type="number" id="st-refresh" min="60" step="30">
 
-    <label class="lbl">每日积分领取时间</label>
-    <input type="time" id="st-claim">
+    <label class="lbl">每日积分领取时间（窗口中心）</label>
+    <div class="planrow">
+      <input type="time" id="st-claim">
+      <span class="acc-sub">随机浮动</span>
+      <input type="number" id="st-jitter" min="0" max="180" step="5" style="width:70px">
+      <span class="acc-sub">分钟（0=固定，默认 60 → 前后各 1 小时）</span>
+    </div>
 
     <label class="lbl"><input type="checkbox" id="st-auto"> 登录态快过期时自动重登</label>
     <div class="planrow">
@@ -242,6 +247,7 @@ function accCard(a) {
     <div class="row"><span>上次活跃</span><b>${esc(ka.last_ticket_text || '--')}</b></div>
     <div class="row"><span>积分</span><b>${pt.balance != null ? pt.balance : '--'} ${claimPill}</b></div>
     <div class="row"><span>下次领取</span><b>${esc(sc.next_claim_text || '--')}</b></div>
+    <div class="row"><span>领取窗口</span><b>${esc(sc.claim_window_text || '固定时间')}</b></div>
     <div class="row"><span>凭据</span><b>${auth.ok ? esc(auth.expires_text + '（剩 ' + auth.days_left + ' 天）') : esc(auth.error || '未登录')}</b></div>
     <div class="row"><span>定时重启</span><b>${esc(pw.restart_plan_text || '无')}</b></div>
     ${ka.last_error ? `<div class="row"><span style="color:var(--err)">最近错误</span><b style="color:var(--err);font-size:11px">${esc(ka.last_error)}</b></div>` : ''}
@@ -400,6 +406,7 @@ function openSettings(acc) {
   $('st-account').textContent = '平台账号：' + (acc.account_masked || '--');
   $('st-refresh').value = ka.refresh_sec || 300;
   $('st-claim').value = sc.claim_time || '08:05';
+  $('st-jitter').value = sc.claim_jitter_min != null ? sc.claim_jitter_min : 60;
   $('st-auto').checked = !!auth.auto_relogin;
   $('st-days').value = auth.relogin_days || 7;
   $('st-plan-on').checked = !!plan.enabled;
@@ -417,7 +424,7 @@ $('st-save').onclick = async () => {
   if (!refresh || refresh < 60) return toast('保活间隔不能小于 60 秒', false);
   const body = {
     keepalive: { refreshSec: refresh },
-    points: { claim_time: $('st-claim').value || '08:05' },
+    points: { claim_time: $('st-claim').value || '08:05', jitter_minutes: parseInt($('st-jitter').value || '0', 10) },
     auth: { autoRelogin: $('st-auto').checked, reloginDays: parseInt($('st-days').value || '7', 10) },
     power: { restart_plan: {
       enabled: $('st-plan-on').checked,

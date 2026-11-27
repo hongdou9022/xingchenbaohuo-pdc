@@ -75,7 +75,8 @@ docker compose up -d --build
 | `keepalive.refreshSec` | 换票间隔秒数（最小 60） | 300 |
 | `notify.enabled / notify.wecomWebhook` | 企微推送 | false / 空 |
 | `panel.pass_hash` | 面板 Basic Auth（sha256("user:密码") 的 hex；不设则不启用，优先级：env `TA_PANEL_PASSWORD_HASH` > `TA_PANEL_PASSWORD` > 此处） | 空 |
-| `points.claim_time` | 每日领取时间 | 08:05 |
+| `points.claim_time` | 每日领取时间（窗口中心） | 08:05 |
+| `points.jitter_minutes` | 领取时间随机浮动分钟数：0=固定；60 表示以 claim_time 为中心、前后各 1 小时（如 08:05 → 07:05–09:05 之间随机）；上限 180 | 60 |
 | `points.catchup_on_start` | 启动时补领 | true |
 | `power.restart_plan` | 定时重启计划：enabled / mode（daily,weekly）/ time / weekday(0=周日)；面板可配，自动调平台 `instance/restart` 重启云电脑；领取进行中自动跳过 | false / daily / 04:30 / 0 |
 
@@ -90,7 +91,7 @@ docker compose up -d --build
 
 - **添加**：页面顶部「➕ 添加账号」填 账号 + 密码 + 标签（可选），提交后自动走完整登录流（含滑块校验）并开始保活；失败时账号仍会保留，可改密码后重试「续期/重新登录」。
 - **卡片**：每个账号一张卡，展示 云电脑状态 / 换票轮数 / 心跳 / 积分 / 下次领取 / 凭据有效期 / 定时重启，按钮包括 打开云电脑、暂停-恢复保活、立即保活、立即领积分、重启云电脑、重置服务、续期、设置、清除登录、删除账号。
-- **设置**（每账号独立）：保活间隔（秒）、每日领取时间、自动重登开关与天数、定时重启计划（每日 / 每周 + 时间）。
+- **设置**（每账号独立）：保活间隔（秒）、每日领取时间与随机浮动分钟数、自动重登开关与天数、定时重启计划（每日 / 每周 + 时间）。
 - **通知**：企微 webhook 全局一份，推送标题自动带账号标签（如 `[主号] 云电脑掉线，正在自动拉起`），冷却去重按账号分别计算。
 
 数据布局（`data/` 已在 `.gitignore` 中，不会入库）：

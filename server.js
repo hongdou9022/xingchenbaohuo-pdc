@@ -35,7 +35,7 @@ function loadConfig() {
     // 账号级默认值（新建账号时继承，之后可在面板里单独改）
     auth: { account: '', passwordEnc: '', autoRelogin: true, reloginDays: 7 },
     keepalive: { enabled: true, mode: 'ticket', refreshSec: 300 },
-    points: { claim_time: '08:05', catchup_on_start: true, poll_minutes: 10 },
+    points: { claim_time: '08:05', catchup_on_start: true, poll_minutes: 10, jitter_minutes: 60 },
     power: { restart_plan: { enabled: false, mode: 'daily', time: '04:30', weekday: 0 } },
     // 通知（企业微信 webhook，掉线/拉起/积分事件推送；多账号共用，标题带账号标签）
     notify: { enabled: false, wecomWebhook: '', cooldownMin: 30 },
