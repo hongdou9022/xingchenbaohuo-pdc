@@ -83,3 +83,44 @@ docker compose up -d --build
 > 重置云电脑服务走 `instance/rebuild`（需在面板二次确认并输入 RESET 才会执行），会清系统盘安装的软件与数据、历史任务/工作空间/个人设置保留，约 2 分钟。
 >
 > 🔐 **首次部署必配面板账号密码**：`.env` 里设 `TA_PANEL_USER` + `TA_PANEL_PASSWORD`（或 `TA_PANEL_PASSWORD_HASH`，即 sha256("user:密码") 的 hex，二选一）——这是打开面板时的登录凭据；公网/隧道暴露前必须设置，否则任何能访问面板的人可调用 `/api/desktop/open` 拿到进入云电脑的临时票据 URL。
+
+## 多账号管理
+
+一个面板可以同时挂多个 TeleAgent 账号，每个账号独立保活、独立领积分、独立定时重启，互不影响。
+
+- **添加**：页面顶部「➕ 添加账号」填 账号 + 密码 + 标签（可选），提交后自动走完整登录流（含滑块校验）并开始保活；失败时账号仍会保留，可改密码后重试「续期/重新登录」。
+- **卡片**：每个账号一张卡，展示 云电脑状态 / 换票轮数 / 心跳 / 积分 / 下次领取 / 凭据有效期 / 定时重启，按钮包括 打开云电脑、暂停-恢复保活、立即保活、立即领积分、重启云电脑、重置服务、续期、设置、清除登录、删除账号。
+- **设置**（每账号独立）：保活间隔（秒）、每日领取时间、自动重登开关与天数、定时重启计划（每日 / 每周 + 时间）。
+- **通知**：企微 webhook 全局一份，推送标题自动带账号标签（如 `[主号] 云电脑掉线，正在自动拉起`），冷却去重按账号分别计算。
+
+数据布局（`data/` 已在 `.gitignore` 中，不会入库）：
+
+```
+data/accounts.json                 账号索引（id / 标签 / 账号名 / 创建时间）
+data/accounts/<id>/config.json     该账号的密码密文 + 保活/积分/重启计划
+data/accounts/<id>/jwt.txt         operationToken
+data/accounts/<id>/.secret         密码密文的 AES 密钥
+data/accounts/<id>/state.json      领取记录（今日是否已领）
+```
+
+老版本的单账号配置首次启动会自动迁移：`data/config.json` 里的账号密码密文、`data/jwt.txt`、`data/.secret`、`data/state.json` 会被搬进 `data/accounts/<新 id>/`，**不需要重新登录**，当天的领取记录也保留。
+
+账号级 API（供脚本调用）：
+
+```
+GET    /api/status                      所有账号状态（含 accounts[] 数组）
+GET    /api/accounts                    账号列表
+POST   /api/accounts                    添加账号 {account,password,label?}
+DELETE /api/accounts/:id                删除账号（连同其凭据目录）
+PATCH  /api/accounts/:id                改配置 {label?,keepalive?,points?,auth?,power?}
+POST   /api/accounts/:id/login          重新登录 {account?,password}
+POST   /api/accounts/:id/relogin        用已存密码续期
+POST   /api/accounts/:id/logout         清除该账号 JWT 与密码
+POST   /api/accounts/:id/keepalive/toggle|reconnect
+POST   /api/accounts/:id/desktop/open   取该账号的云电脑入口票据
+POST   /api/accounts/:id/points/claim|refresh
+POST   /api/accounts/:id/power/restart|rebuild|cancel
+GET    /api/accounts/:id/service-status
+```
+
+> 多账号并发登录时平台侧有滑块风控，建议逐个添加（每个账号登录之间间隔几十秒），避免同一 IP 高频过验证码。
